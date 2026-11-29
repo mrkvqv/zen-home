@@ -56,10 +56,6 @@ const isBlank = (tab) => !tab.pinned && (!tab.url || BLANK_URLS.has(tab.url));
  * иначе показываем стартовую как обычно.
  */
 async function openHomeOnStartup() {
-  // Даём сессии восстановиться, иначе вкладки ещё не на месте.
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  await removeDuplicates();
-
   const windows = await browser.windows.getAll({ populate: true, windowTypes: ['normal'] });
   for (const win of windows) {
     const visibleHome = win.tabs.find((tab) => isHome(tab) && !tab.hidden && !tab.pinned);
@@ -70,6 +66,8 @@ async function openHomeOnStartup() {
       await showHome(win.id);
     }
   }
+  // Сессия может восстановить старую копию стартовой страницы чуть позже — убираем дубль.
+  setTimeout(removeDuplicates, 2000);
 }
 
 browser.runtime.onStartup.addListener(openHomeOnStartup);

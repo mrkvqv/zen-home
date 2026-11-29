@@ -2,6 +2,12 @@
 
 All notable changes to Zen Home are listed here. Versions follow the numbers signed on addons.mozilla.org.
 
+## [1.1.2] — 2026-11-29
+
+### Changed
+
+- The start page opens faster when Zen starts: the extension no longer waits a second before opening it.
+
 ## [1.1.1] — 2026-11-29
 
 ### Fixed
@@ -55,6 +61,7 @@ First signed release.
 - Light and dark theme that follow macOS.
 - Zen Calendar Bridge: a local read-only helper for Apple Calendar and Essentials.
 
+[1.1.2]: https://github.com/mrkvqv/zen-home/releases/tag/v1.1.2
 [1.1.1]: https://github.com/mrkvqv/zen-home/releases/tag/v1.1.1
 [1.1.0]: https://github.com/mrkvqv/zen-home/releases/tag/v1.1.0
 [1.0.2]: https://github.com/mrkvqv/zen-home/releases/tag/v1.0.2
