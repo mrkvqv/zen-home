@@ -45,7 +45,34 @@ browser.commands.onCommand.addListener(async (command) => {
 
 browser.action.onClicked.addListener((tab) => showHome(tab.windowId));
 
-browser.runtime.onStartup.addListener(removeDuplicates);
+// Пустые вкладки, которые Zen оставляет при запуске вместо домашней страницы.
+const BLANK_URLS = new Set(['about:blank', 'about:newtab', 'about:home']);
+const isBlank = (tab) => !tab.pinned && (!tab.url || BLANK_URLS.has(tab.url));
+
+/**
+ * Открыть стартовую страницу при запуске браузера.
+ * Zen восстанавливает прошлую сессию и домашнюю страницу не показывает,
+ * поэтому открываем её сами: пустую активную вкладку превращаем в стартовую,
+ * иначе показываем стартовую как обычно.
+ */
+async function openHomeOnStartup() {
+  // Даём сессии восстановиться, иначе вкладки ещё не на месте.
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  await removeDuplicates();
+
+  const windows = await browser.windows.getAll({ populate: true, windowTypes: ['normal'] });
+  for (const win of windows) {
+    const visibleHome = win.tabs.find((tab) => isHome(tab) && !tab.hidden && !tab.pinned);
+    const active = win.tabs.find((tab) => tab.active);
+    if (!visibleHome && active && isBlank(active)) {
+      await browser.tabs.update(active.id, { url: HOME_URL });
+    } else {
+      await showHome(win.id);
+    }
+  }
+}
+
+browser.runtime.onStartup.addListener(openHomeOnStartup);
 
 // Страница просит переключиться на закреплённую вкладку (Essentials).
 browser.runtime.onMessage.addListener((message, sender) => {
