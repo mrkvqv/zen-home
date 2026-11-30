@@ -18,6 +18,33 @@ const MAX_CACHED_RANGES = 12;
 
 const safeColor = (value) => (/^#[0-9a-f]{6}$/i.test(value || '') ? value : '#b8b8ad');
 
+/** Убрать календари без галочки в «Календаре» Mac вместе с их событиями — на странице их нет совсем. */
+function withoutAppHidden(data) {
+  const gone = new Set(data.calendars.filter((calendar) => calendar.hiddenInApp === true).map((calendar) => String(calendar.id)));
+  if (!gone.size) return data;
+  return {
+    ...data,
+    calendars: data.calendars.filter((calendar) => !gone.has(String(calendar.id))),
+    events: data.events.filter((event) => !gone.has(String(event.calendarId))),
+  };
+}
+
+/**
+ * Календари для меню: одинаковые цвета рядом, сначала самые большие группы.
+ * При равном размере группы и внутри группы — порядок, в котором их прислал мост.
+ */
+function sortByColor(calendars) {
+  const colorOf = (calendar) => safeColor(calendar.color).toLowerCase();
+  const groups = new Map(); // цвет -> календари (Map помнит порядок первого появления)
+  for (const calendar of calendars) {
+    const color = colorOf(calendar);
+    if (!groups.has(color)) groups.set(color, []);
+    groups.get(color).push(calendar);
+  }
+  // sort устойчивая: группы одного размера остаются в исходном порядке.
+  return [...groups.values()].sort((a, b) => b.length - a.length).flat();
+}
+
 function safeURL(value) {
   try {
     const url = new URL(value);
@@ -27,8 +54,21 @@ function safeURL(value) {
   }
 }
 
-/** События, которые попадают на день key (с учётом многодневных и «весь день»). */
+// Раскладка событий по дням: считаем один раз на каждый ответ моста, а не при каждой перерисовке.
+// WeakMap сам забывает раскладку, когда старый ответ больше не нужен.
+const dayCache = new WeakMap();
+
+/** События, которые попадают на день key (с учётом многодневных и «весь день»). Не изменять — массив общий. */
 function eventsForDay(payload, key) {
+  let days = dayCache.get(payload);
+  if (!days) dayCache.set(payload, (days = new Map()));
+  const id = `${locale()}|${key}`; // от языка зависит сортировка названий
+  let events = days.get(id);
+  if (!events) days.set(id, (events = collectEventsForDay(payload, key)));
+  return events;
+}
+
+function collectEventsForDay(payload, key) {
   const start = parseKey(key).getTime();
   const end = addDays(parseKey(key), 1).getTime();
   return payload.events
@@ -155,11 +195,20 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
 
   // Скрытые календари: выбор хранится в настройках расширения и переживает перезапуск Zen.
   const hidden = new Set();
+  // Режим «Только»: какой календарь оставлен один и какие были скрыты до этого,
+  // чтобы повторное нажатие вернуло прежний выбор. null — режим выключен.
+  let only = null; // { id, hiddenBefore: [...] }
+  // Галочки из «Календаря» Mac, какими мы видели их в прошлый раз: id -> скрыт ли.
+  let appSeen = {};
   let hiddenLoaded = false;
   const hiddenReady = browser.storage.local
-    .get('hiddenCalendars')
-    .then(({ hiddenCalendars }) => {
+    .get(['hiddenCalendars', 'onlyCalendar', 'appHiddenSeen'])
+    .then(({ hiddenCalendars, onlyCalendar, appHiddenSeen }) => {
       if (Array.isArray(hiddenCalendars)) for (const id of hiddenCalendars) hidden.add(String(id));
+      if (appHiddenSeen && typeof appHiddenSeen === 'object') appSeen = appHiddenSeen;
+      if (onlyCalendar?.id && Array.isArray(onlyCalendar.hiddenBefore)) {
+        only = { id: String(onlyCalendar.id), hiddenBefore: onlyCalendar.hiddenBefore.map(String) };
+      }
     })
     .catch(() => {})
     .finally(() => {
@@ -167,7 +216,44 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
     });
 
   function saveHidden() {
-    browser.storage.local.set({ hiddenCalendars: [...hidden] }).catch(() => {});
+    browser.storage.local.set({ hiddenCalendars: [...hidden], onlyCalendar: only, appHiddenSeen: appSeen }).catch(() => {});
+  }
+
+  /**
+   * Перенести на страницу галочки, которые изменились в «Календаре» Mac с прошлого раза.
+   * Неизменённые не трогаем — выбор на странице остаётся. Побеждает последнее изменение.
+   * Старый мост поля hiddenInApp не присылает — тогда ничего не делаем.
+   */
+  function syncWithCalendarApp(calendars) {
+    let changed = false;
+    for (const calendar of calendars) {
+      if (typeof calendar.hiddenInApp !== 'boolean') continue;
+      const id = String(calendar.id);
+      if (appSeen[id] === calendar.hiddenInApp) continue;
+      appSeen[id] = calendar.hiddenInApp;
+      if (calendar.hiddenInApp) hidden.add(id);
+      else hidden.delete(id);
+      changed = true;
+    }
+    if (!changed) return;
+    only = null; // запомненный для «Только» выбор уже устарел
+    saveHidden();
+    updateCalendarList();
+  }
+
+  /** Нажатие «Только»: включить режим для календаря или, если он уже включён, вернуть прежний выбор. */
+  function toggleOnly(id) {
+    if (only?.id === id) {
+      hidden.clear();
+      for (const before of only.hiddenBefore) hidden.add(before);
+      only = null;
+      return;
+    }
+    // Переход с одного «Только» на другой сохраняет самый первый выбор.
+    const hiddenBefore = only ? only.hiddenBefore : [...hidden];
+    for (const calendar of payload?.calendars || []) hidden.add(String(calendar.id));
+    hidden.delete(id);
+    only = { id, hiddenBefore };
   }
 
   /** События дня без скрытых календарей. */
@@ -307,16 +393,33 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
       const id = toggle.dataset.calendarId;
       if (hidden.has(id)) hidden.delete(id);
       else hidden.add(id);
+      only = null; // ручной выбор отменяет режим «Только»
       saveHidden();
       updateCalendarList();
       render();
       return;
     }
-    if (event.target.closest('.calendar-show-all')) {
-      for (const calendar of payload?.calendars || []) hidden.delete(String(calendar.id));
+    // «Только» — скрыть все календари, кроме этого.
+    const onlyButton = event.target.closest('.calendar-only');
+    if (onlyButton) {
+      toggleOnly(onlyButton.dataset.calendarId);
       saveHidden();
       updateCalendarList();
-      legend.querySelector('.calendar-toggle')?.focus();
+      render();
+      return;
+    }
+    const bulk = event.target.closest('.calendar-show-all, .calendar-hide-all');
+    if (bulk) {
+      const show = bulk.classList.contains('calendar-show-all');
+      for (const calendar of payload?.calendars || []) {
+        if (show) hidden.delete(String(calendar.id));
+        else hidden.add(String(calendar.id));
+      }
+      only = null;
+      saveHidden();
+      updateCalendarList();
+      // Нажатая кнопка стала неактивной — переносим фокус, чтобы он не потерялся.
+      if (bulk.disabled) legend.querySelector('.calendar-toggle')?.focus();
       render();
       return;
     }
@@ -350,7 +453,7 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
     const summary = element('summary', 'calendar-list-title');
     summary.append(element('span', 'calendar-list-label'), downChevron());
     const items = element('ul', 'calendar-list-items');
-    for (const calendar of payload.calendars) {
+    for (const calendar of sortByColor(payload.calendars)) {
       const item = element('li', 'calendar-list-item');
       // Каждая строка — переключатель: клик скрывает календарь или показывает снова.
       const toggle = element('button', 'calendar-toggle');
@@ -360,14 +463,19 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
       dot.style.setProperty('--dot', safeColor(calendar.color));
       dot.setAttribute('aria-hidden', 'true');
       toggle.append(dot, element('span', 'calendar-name', calendar.title + (calendar.source ? ` · ${calendar.source}` : '')), checkMark());
-      item.append(toggle);
+      const onlyButton = element('button', 'calendar-only', t('onlyCalendar'));
+      onlyButton.type = 'button';
+      onlyButton.dataset.calendarId = String(calendar.id);
+      item.append(toggle, onlyButton);
       items.append(item);
     }
-    const showAll = element('li', 'calendar-list-footer');
-    const showAllButton = element('button', 'calendar-show-all', t('showAll'));
+    const footer = element('li', 'calendar-list-footer');
+    const hideAllButton = element('button', 'calendar-bulk calendar-hide-all', t('hideAll'));
+    const showAllButton = element('button', 'calendar-bulk calendar-show-all', t('showAll'));
+    hideAllButton.type = 'button';
     showAllButton.type = 'button';
-    showAll.append(showAllButton);
-    items.append(showAll);
+    footer.append(hideAllButton, showAllButton);
+    items.append(footer);
     legend.append(summary, items);
     updateCalendarList();
   }
@@ -383,9 +491,15 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
       toggle.setAttribute('aria-pressed', String(visible));
       toggle.title = t(visible ? 'hideCalendar' : 'showCalendar');
     }
+    for (const button of legend.querySelectorAll('.calendar-only')) {
+      const active = only?.id === button.dataset.calendarId;
+      button.setAttribute('aria-pressed', String(active));
+      button.title = t(active ? 'onlyCalendarUndo' : 'onlyCalendarHint');
+    }
     legend.querySelector('.calendar-list-label').textContent =
       shown === total ? t('calendarsAll', { total }) : t('calendarsSome', { shown, total });
-    legend.querySelector('.calendar-list-footer').hidden = shown === total;
+    legend.querySelector('.calendar-hide-all').disabled = shown === 0;
+    legend.querySelector('.calendar-show-all').disabled = shown === total;
   }
 
   // ---------- Карточка события ----------
@@ -726,7 +840,7 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
     refresh.disabled = true;
     showStatus({ key: 'updating' });
     try {
-      const data = await bridgeGet('/v1/events', { start: current.start, end: current.end }, { signal: controller.signal });
+      let data = await bridgeGet('/v1/events', { start: current.start, end: current.end }, { signal: controller.signal });
       if (number !== requestNumber) return;
       if (
         data.access !== 'granted' ||
@@ -737,6 +851,21 @@ export function createAgenda(root, { getState, onSetupNeeded }) {
       ) {
         throw new Error('service');
       }
+      // Галочки Mac берём только из свежего ответа: в кэше могут лежать старые.
+      await hiddenReady;
+      if (number !== requestNumber) return;
+      syncWithCalendarApp(data.calendars);
+      data = withoutAppHidden(data);
+      // Ничего не изменилось — оставляем прежний ответ и страницу не перестраиваем.
+      const previous = cache.get(range);
+      const signature = JSON.stringify([data.calendars, data.events]);
+      // (но если на экране сейчас не этот ответ — например, форма ключа после ошибки, — рисуем)
+      if (previous && previous.signature === signature && (range !== activeRange || payload === previous)) {
+        previous.updatedAt = data.updatedAt;
+        setStatus(data.updatedAt);
+        return;
+      }
+      data.signature = signature;
       cache.set(range, data);
       if (cache.size > MAX_CACHED_RANGES) cache.delete(cache.keys().next().value);
       if (range === activeRange) {

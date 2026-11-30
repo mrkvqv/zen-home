@@ -12,7 +12,9 @@ A start page for [Zen Browser](https://zen-browser.app): a clock, your Zen Essen
 - Opens at startup and with <kbd>⌃</kbd><kbd>⇧</kbd><kbd>H</kbd>, one start tab per Space.
 - Essentials as cards: a click switches to the pinned tab.
 - Month calendar and day agenda. Event details slide in from the right: time or dates, location, recurrence and more.
-- Choose which calendars are shown.
+- Calendars follow the checkboxes in the Apple Calendar app: unchecked calendars are not shown.
+- Calendar menu grouped by color: hide or show any calendar, show **Only** one and switch back, or hide and show all at once.
+- Light on resources: the page redraws only when your calendar changes and stops polling while the tab is hidden.
 - English, Russian, Polish and Belarusian.
 - Light and dark theme from macOS.
 
@@ -32,6 +34,8 @@ Requires macOS 14+, Xcode Command Line Tools, Node.js 20+ and [pnpm](https://pnp
    ```
 
 3. Run `pnpm bridge-key`, open the start page and paste the key.
+
+When you update from an older version, run `pnpm bridge:install` again and restart the bridge (`launchctl kickstart -k gui/$(id -u)/local.zen-calendar-bridge`). macOS may ask for Calendar access once more.
 
 The bridge listens only on `127.0.0.1`, needs this key and never writes to your calendar.
 

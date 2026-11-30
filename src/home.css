@@ -16,11 +16,9 @@
   --line: #262624;
   --surface: #10100f;
   --surface-hover: #1c1c19;
-  --border-hover: #4b4b42;
   --selected: #deddd3;
   --selected-ink: #141413;
   --today: #8a8a7e;
-  --control-hover: #24251f;
   --day: #c2c2b6;
   --day-weekend: #99998c;
   --day-outside: #67675b;
@@ -30,10 +28,8 @@
   --text-soft: #c7c7ba;
   --reset-disabled: #7c7c70;
   --button-text: #c1c1b5;
-  --button-hover: #1b1b18;
   --button-disabled: #757568;
   --card: #000;
-  --card-open: #11110f;
   --card-border: #262624;
   --card-border-open: #3a3a33;
   --event-time: #b6b6a9;
@@ -42,7 +38,12 @@
   --menu-bg: #111110;
   --menu-border: #30302b;
   --menu-shadow: #0009;
-  --hover-border: #45453d;
+  /* Наведение одно на всю страницу: чуть цвета текста поверх фона — видно на любом фоне. */
+  --hover-strength: 7%;
+  --hover: color-mix(in srgb, var(--ink) var(--hover-strength), transparent);
+  --hover-border: #3a3a33;
+  /* Выбранный пункт меню (язык, календарь) — та же подсветка, только ярче. */
+  --selected-soft: color-mix(in srgb, var(--ink) 11%, transparent);
   --scrollbar: #45453d;
   --focus: #b6b5a8;
   --notice-bg: #151511;
@@ -63,11 +64,9 @@
     --line: #dddcd4;
     --surface: #fbfaf7;
     --surface-hover: #fff;
-    --border-hover: #b9b8ae;
     --selected: #1c1c1a;
     --selected-ink: #f5f4ef;
     --today: #8a8a7e;
-    --control-hover: #e9e8e1;
     --day: #3a3a35;
     --day-weekend: #6e6d66;
     --day-outside: #b4b3aa;
@@ -77,10 +76,8 @@
     --text-soft: #44443f;
     --reset-disabled: #a3a29a;
     --button-text: #44443f;
-    --button-hover: #ecebe5;
     --button-disabled: #a3a29a;
     --card: #f5f4ef;
-    --card-open: #ecebe5;
     --card-border: #dddcd4;
     --card-border-open: #c6c5bc;
     --event-time: #5c5b55;
@@ -89,7 +86,7 @@
     --menu-bg: #fbfaf7;
     --menu-border: #d4d3ca;
     --menu-shadow: #0000001f;
-    --hover-border: #c2c1b8;
+    --hover-border: #c6c5bc;
     --scrollbar: #c2c1b8;
     --focus: #55554f;
     --notice-bg: #fbfaf7;
@@ -135,7 +132,8 @@ button {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 12px 28px 60px;
+  /* Сверху и снизу одинаково: страница стоит ровно по центру. */
+  padding: 36px 28px;
   color: var(--ink);
   background: var(--bg);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -193,7 +191,7 @@ button {
 .lang-button:hover,
 .lang-menu[open] .lang-button {
   border-color: var(--hover-border);
-  background: var(--button-hover);
+  background: var(--hover);
   color: var(--button-text);
 }
 
@@ -262,7 +260,7 @@ button {
 /* Плавно только наведение. Смена выбранного языка — мгновенно: иначе переход не успевал
    доиграть, пока меню закрыто, и при следующем открытии на миг подсвечивался прошлый язык. */
 .lang-option:hover {
-  background: var(--button-hover);
+  background: var(--hover);
   transition: background-color 200ms ease;
 }
 
@@ -290,7 +288,7 @@ button {
 
 /* Выбранный язык подсвечен так же, как при наведении, только ярче. */
 .lang-option[aria-current='true'] {
-  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  background: var(--selected-soft);
   color: var(--ink);
 }
 
@@ -358,8 +356,9 @@ button {
 
 .bookmark:is(:hover, :focus-visible) {
   transform: translateY(-4px);
-  background: var(--surface-hover);
-  border-color: var(--border-hover);
+  /* Своя подложка у карточки уже есть, поэтому подсветку кладём поверх неё. */
+  background: color-mix(in srgb, var(--ink) var(--hover-strength), var(--surface));
+  border-color: var(--hover-border);
 }
 
 .bookmark[aria-busy='true'] {
@@ -514,7 +513,7 @@ button {
 }
 
 .nav-button:hover {
-  background: var(--control-hover);
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -567,7 +566,7 @@ button {
 }
 
 .day:hover {
-  background: var(--control-hover);
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -584,7 +583,7 @@ button {
 
 .event-dots {
   position: absolute;
-  bottom: 2px;
+  bottom: 4px;
   left: 50%;
   display: flex;
   gap: 2px;
@@ -639,7 +638,7 @@ button {
 }
 
 .reset:hover:enabled {
-  background: var(--control-hover);
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -654,7 +653,7 @@ button {
   --event-list-gap: 12px;
   display: flex;
   flex-direction: column;
-  height: 302px;
+  height: 400px;
   margin-top: 22px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
@@ -742,7 +741,8 @@ button {
 }
 
 .refresh-events:hover:enabled {
-  background: var(--button-hover);
+  border-color: var(--hover-border);
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -887,8 +887,8 @@ button {
 
 .event:hover,
 .event[data-open] {
-  border-color: var(--card-border-open);
-  background: var(--card-open);
+  border-color: var(--hover-border);
+  background: var(--hover);
 }
 
 .event-head {
@@ -899,7 +899,7 @@ button {
   min-width: 0;
   /* Прижата к верху: если раскрытая карточка станет выше, название не съедет вниз. */
   align-self: flex-start;
-  padding: 20px;
+  padding: 14px 20px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -1049,7 +1049,7 @@ button {
   /* Панель не сжимается (иначе обрезался бы её левый край с линией) — уступает название. */
   flex: none;
   /* По центру высоты карточки. Если подробности выше строки с названием (листок с датами),
-     карточка растёт по ним, и сверху у них те же 20px, что и у названия. */
+     карточка растёт по ним, и сверху у них те же 14px, что и у названия. */
   align-self: center;
   order: 2;
   min-width: 0;
@@ -1101,8 +1101,8 @@ button {
   gap: 12px 28px;
   width: max-content;
   max-width: min(560px, 60vw);
-  /* 18 + 2 = 20px сверху — ровно как отступ у строки с названием. */
-  margin: 18px 0;
+  /* 12 + 2 = 14px сверху — ровно как отступ у строки с названием. */
+  margin: 12px 0;
   padding: 2px 6px 2px 26px;
   border-left: 1px solid var(--line);
 }
@@ -1355,7 +1355,7 @@ button {
 }
 
 .calendar-list-title:hover {
-  background: var(--button-hover);
+  background: var(--hover);
   border-color: var(--hover-border);
 }
 
@@ -1369,12 +1369,12 @@ button {
   top: calc(100% + 8px);
   right: 0;
   display: grid;
-  gap: 12px;
-  width: min(300px, calc(100vw - 36px));
+  gap: 3px;
+  width: min(320px, calc(100vw - 36px));
   /* Чтобы все календари помещались без скрытой прокрутки. */
-  max-height: min(440px, 70vh);
+  max-height: min(520px, 75vh);
   margin: 0;
-  padding: 15px;
+  padding: 8px;
   overflow-y: auto;
   border: 1px solid var(--menu-border);
   border-radius: 11px;
@@ -1385,34 +1385,46 @@ button {
   scrollbar-color: var(--scrollbar) transparent;
 }
 
+/* Строка календаря: переключатель на всю ширину и поверх него, справа, кнопка «Только». */
 .calendar-list-item {
+  display: grid;
+  align-items: center;
   min-width: 0;
+  border-radius: 8px;
+}
+
+/* Плавно только наведение. Смена выбора — мгновенно, как в меню языков. */
+.calendar-list-item:hover {
+  background: var(--hover);
+  transition: background-color 200ms ease;
+}
+
+/* Включённый календарь подсвечен как выбранный язык. */
+.calendar-list-item:has(.calendar-toggle[aria-pressed='true']) {
+  background: var(--selected-soft);
 }
 
 /* Строка календаря — переключатель «показывать / скрыть». */
 .calendar-toggle {
   display: flex;
+  grid-area: 1 / 1;
   align-items: center;
-  gap: 9px;
-  width: calc(100% + 16px);
+  gap: 10px;
+  width: 100%;
   min-width: 0;
-  margin: -5px -8px;
-  padding: 5px 8px;
+  padding: 6px 12px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--button-text);
   font-size: inherit;
   line-height: 1.5;
   text-align: left;
   overflow-wrap: anywhere;
-  transition:
-    background-color 200ms ease,
-    color 200ms ease;
 }
 
-.calendar-toggle:hover {
-  background: var(--button-hover);
+.calendar-toggle[aria-pressed='true'] {
+  color: var(--ink);
 }
 
 .calendar-toggle:focus-visible {
@@ -1463,21 +1475,80 @@ button {
   box-shadow: inset 0 0 0 1.5px var(--dot);
 }
 
+/* «Только» — показать один этот календарь. Видна при наведении на строку или фокусе.
+   Стоит слева от галочки; своя подложка, чтобы длинное название не просвечивало. */
+.calendar-only {
+  grid-area: 1 / 1;
+  justify-self: end;
+  margin-right: 36px;
+  padding: 2px 8px;
+  border: 1px solid var(--menu-border);
+  border-radius: 999px;
+  background: var(--menu-bg);
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 150ms var(--ease);
+}
+
+/* :focus-visible, а не :focus-within: после клика мышью фокус остаётся на кнопке,
+   и она висела бы без наведения. С клавиатуры (Tab) кнопка по-прежнему видна. */
+.calendar-list-item:hover .calendar-only,
+.calendar-list-item:has(:focus-visible) .calendar-only,
+.calendar-only[aria-pressed='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.calendar-only:hover {
+  border-color: var(--hover-border);
+  color: var(--ink);
+}
+
+/* Включённый режим «Только» — кнопка залита, как выбранный день, и видна всегда. */
+.calendar-only[aria-pressed='true'] {
+  border-color: var(--selected);
+  background: var(--selected);
+  color: var(--selected-ink);
+}
+
+/* Эффект нажатия. */
+.calendar-only:active {
+  transform: scale(0.92);
+}
+
 .calendar-list-footer {
-  padding-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
+  padding: 10px 12px 4px;
   border-top: 1px solid var(--menu-border);
 }
 
-.calendar-show-all {
+.calendar-bulk {
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--button-text);
   font-size: inherit;
+  transition: color 200ms ease;
 }
 
-.calendar-show-all:hover {
+.calendar-bulk:hover:enabled {
   color: var(--ink);
+}
+
+.calendar-bulk:disabled {
+  color: var(--button-disabled);
+  cursor: default;
 }
 
 /* Первая настройка: ключ моста */

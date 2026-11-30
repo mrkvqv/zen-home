@@ -156,10 +156,11 @@ final class CalendarBridge: NSObject, NSApplicationDelegate {
         if allowedOrigin { browserRequests += 1; lastBrowserRequest = Date() }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
         let events = calendars.isEmpty ? [] : store.events(matching: predicate)
+        let hiddenInApp = calendarAppDisabledIDs()
         let payload: [String: Any] = [
             "access": "granted", "start": startText, "end": endText,
             "updatedAt": iso.string(from: Date()), "timeZone": TimeZone.autoupdatingCurrent.identifier,
-            "revision": revision, "calendars": calendars.map(calendarJSON),
+            "revision": revision, "calendars": calendars.map { calendarJSON($0, hiddenInApp: hiddenInApp) },
             "events": events.sorted { $0.startDate < $1.startDate }.map(eventJSON)
         ]
         send(connection, status: 200, object: payload, cors: allowedOrigin, origin: corsOrigin)
@@ -179,14 +180,25 @@ final class CalendarBridge: NSObject, NSApplicationDelegate {
     private func optional(_ value: String?) -> Any { if let value = value { return value }; return NSNull() }
     private func timestamp(_ value: Date?) -> Any { if let value = value { return iso.string(from: value) }; return NSNull() }
 
-    private func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
+    /// Calendars unchecked in the Calendar app sidebar. Read-only; the key is undocumented,
+    /// so a missing or changed format simply yields an empty set.
+    private func calendarAppDisabledIDs() -> Set<String> {
+        let app = "com.apple.iCal" as CFString
+        CFPreferencesAppSynchronize(app)
+        guard let value = CFPreferencesCopyAppValue("DisabledCalendars" as CFString, app) as? [String: Any],
+              let ids = value["MainWindow"] as? [String] else { return [] }
+        return Set(ids)
+    }
+
+    private func calendarJSON(_ calendar: EKCalendar, hiddenInApp: Set<String>) -> [String: Any] {
         var color = "#b8b8ad"
         if let cg = calendar.cgColor, let rgb = NSColor(cgColor: cg)?.usingColorSpace(.deviceRGB) {
             color = String(format: "#%02x%02x%02x", Int(max(0, min(1, rgb.redComponent)) * 255), Int(max(0, min(1, rgb.greenComponent)) * 255), Int(max(0, min(1, rgb.blueComponent)) * 255))
         }
         return ["id": calendar.calendarIdentifier, "title": calendar.title, "color": color,
                 "source": calendar.source.title, "sourceType": calendar.source.sourceType.rawValue,
-                "readOnly": !calendar.allowsContentModifications, "subscribed": calendar.isSubscribed]
+                "readOnly": !calendar.allowsContentModifications, "subscribed": calendar.isSubscribed,
+                "hiddenInApp": hiddenInApp.contains(calendar.calendarIdentifier)]
     }
 
     private func participantJSON(_ participant: EKParticipant) -> [String: Any] {

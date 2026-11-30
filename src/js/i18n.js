@@ -66,6 +66,10 @@ const STRINGS = {
     emptyOffline: 'Локальный помощник не отвечает. Нажми «Обновить», чтобы повторить подключение.',
 
     showAll: 'Показать все',
+    hideAll: 'Скрыть все',
+    onlyCalendar: 'Только',
+    onlyCalendarHint: 'Показать только этот календарь',
+    onlyCalendarUndo: 'Вернуть календари, которые были видны раньше',
     hideCalendar: 'Скрыть события этого календаря',
     showCalendar: 'Показать события этого календаря',
     calendarsAll: 'Календари · {total}',
@@ -151,6 +155,10 @@ const STRINGS = {
     emptyOffline: 'The local helper is not responding. Click “Refresh” to reconnect.',
 
     showAll: 'Show all',
+    hideAll: 'Hide all',
+    onlyCalendar: 'Only',
+    onlyCalendarHint: 'Show only this calendar',
+    onlyCalendarUndo: 'Bring back the calendars that were shown before',
     hideCalendar: 'Hide events from this calendar',
     showCalendar: 'Show events from this calendar',
     calendarsAll: 'Calendars · {total}',
@@ -236,6 +244,10 @@ const STRINGS = {
     emptyOffline: 'Lokalny pomocnik nie odpowiada. Kliknij „Odśwież”, aby połączyć się ponownie.',
 
     showAll: 'Pokaż wszystkie',
+    hideAll: 'Ukryj wszystkie',
+    onlyCalendar: 'Tylko',
+    onlyCalendarHint: 'Pokaż tylko ten kalendarz',
+    onlyCalendarUndo: 'Przywróć kalendarze widoczne wcześniej',
     hideCalendar: 'Ukryj wydarzenia z tego kalendarza',
     showCalendar: 'Pokaż wydarzenia z tego kalendarza',
     calendarsAll: 'Kalendarze · {total}',
@@ -321,6 +333,10 @@ const STRINGS = {
     emptyOffline: 'Лакальны памочнік не адказвае. Націсні «Абнавіць», каб паўтарыць падключэнне.',
 
     showAll: 'Паказаць усе',
+    hideAll: 'Схаваць усе',
+    onlyCalendar: 'Толькі',
+    onlyCalendarHint: 'Паказаць толькі гэты каляндар',
+    onlyCalendarUndo: 'Вярнуць календары, якія былі бачныя раней',
     hideCalendar: 'Схаваць падзеі гэтага каляндара',
     showCalendar: 'Паказаць падзеі гэтага каляндара',
     calendarsAll: 'Каляндары · {total}',

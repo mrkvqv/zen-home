@@ -8,6 +8,8 @@ import { createLanguageMenu } from './language-menu.js';
 import { createPins } from './pins.js';
 
 const REFRESH_EVERY = 30_000;
+// Essentials меняются редко, а ответ с их значками тяжёлый — спрашиваем реже.
+const PINS_EVERY = 5 * 60_000;
 
 const root = document.querySelector('.scene');
 // Язык читаем до первой отрисовки, чтобы надписи не мелькнули на другом языке.
@@ -38,7 +40,9 @@ function showSetup(container) {
   form.elements.token.focus({ preventScroll: true });
 }
 
+let lastPins = Date.now();
 function refreshAll() {
+  lastPins = Date.now();
   pins.update();
   agenda.load(true);
 }
@@ -65,5 +69,6 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (document.hidden) return;
   lastRefresh = Date.now();
-  refreshAll();
+  if (Date.now() - lastPins >= PINS_EVERY) refreshAll();
+  else agenda.load(true);
 }, REFRESH_EVERY);

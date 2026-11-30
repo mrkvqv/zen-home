@@ -2,6 +2,27 @@
 
 All notable changes to Zen Home are listed here. Versions follow the numbers signed on addons.mozilla.org.
 
+## [1.2.0] — 2026-11-30
+
+### Added
+
+- Calendar menu: an **Only** button on each row shows just that calendar; pressing it again brings back the calendars that were shown before. **Hide all** and **Show all** at the bottom.
+- Calendars follow the checkboxes in the Apple Calendar app: unchecked calendars and their events are not shown at all, and checking one again brings it back within about 30 seconds. Needs the updated bridge (`pnpm bridge:install`).
+- Calendars in the menu are grouped by color, largest groups first.
+
+### Changed
+
+- Selected calendars are highlighted like the selected language, and menu rows are more compact.
+- One hover color for every card, button and menu item on the page.
+- The day agenda is taller and event cards are more compact, so more events fit; the page has equal space above and below.
+- Event dots in the month grid sit a little higher, away from the day border.
+
+### Performance
+
+- The page is no longer rebuilt every 30 seconds when the calendar has not changed.
+- Events are sorted into days once per update instead of on every redraw.
+- Essentials icons are refreshed every 5 minutes and when you return to the tab, instead of every 30 seconds.
+
 ## [1.1.2] — 2026-11-29
 
 ### Changed
@@ -61,6 +82,7 @@ First signed release.
 - Light and dark theme that follow macOS.
 - Zen Calendar Bridge: a local read-only helper for Apple Calendar and Essentials.
 
+[1.2.0]: https://github.com/mrkvqv/zen-home/releases/tag/v1.2.0
 [1.1.2]: https://github.com/mrkvqv/zen-home/releases/tag/v1.1.2
 [1.1.1]: https://github.com/mrkvqv/zen-home/releases/tag/v1.1.1
 [1.1.0]: https://github.com/mrkvqv/zen-home/releases/tag/v1.1.0
